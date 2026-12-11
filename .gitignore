@@ -25,3 +25,6 @@ Thumbs.db
 # Private credentials
 secrets.h
 secrets.py
+
+# Node.js dependencies
+node_modules/
