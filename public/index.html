@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VitalSense Care Console | Contactless Vitals & Fall Monitoring</title>
+  <meta name="description" content="Contactless vitals monitoring and fall detection dashboard layer. Strict privacy-first design: zero raw video transmission, numeric biometrics only.">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-section">
+        <img src="/assets/logo.svg" alt="VitalSense Logo" class="brand-logo" width="38" height="38">
+        <div>
+          <div class="brand-title">
+            VitalSense <span style="color: var(--accent-sky); font-weight: 400;">Care Console</span>
+            <span class="brand-badge" id="headerEnvironmentBadge">v1.0</span>
+          </div>
+          <div style="font-size: 0.72rem; color: var(--text-sub); font-weight: 500;">
+            Contactless Vitals & Fall Detection Dashboard
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab-btn active" data-target="#monitor" id="tabNavMonitor">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          Live Monitor
+        </button>
+        <button class="nav-tab-btn" data-target="#history" id="tabNavHistory">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Event History
+        </button>
+        <button class="nav-tab-btn" data-target="#system" id="tabNavSystem">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+            <line x1="6" y1="6" x2="6.01" y2="6"/>
+            <line x1="6" y1="18" x2="6.01" y2="18"/>
+          </svg>
+          System & Privacy
+        </button>
+      </nav>
+
+      <!-- Privacy & System Info -->
+      <div class="header-actions">
+        <div class="privacy-pill" title="Privacy Shield Active: Zero raw video is ever recorded, stored, or transmitted.">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          Zero-Video Architecture
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="main-content">
+
+      <!-- CRITICAL REQUIREMENT: Persistent Explicit Mode Banner -->
+      <section class="mode-banner demo-mode" id="globalModeBanner" aria-label="System Mode Status">
+        <div class="mode-banner-content">
+          <div class="mode-indicator-tag" id="bannerModeTagContainer">
+            <span class="mode-indicator-dot"></span>
+            <span id="bannerModeTag">DEMO MODE ACTIVE</span>
+          </div>
+          <div class="mode-banner-text" id="bannerModeText">
+            <strong>Synthetic Biometrics:</strong> Plausible simulation values for acceptance demonstration. Not connected to live patient.
+          </div>
+        </div>
+        <div class="mode-banner-actions">
+          <button class="btn btn-primary btn-sm" id="btnBannerSwitchMode">
+            Switch to Live Mode
+          </button>
+        </div>
+      </section>
+
+      <!-- Auto Refresh Progress Bar -->
+      <div class="refresh-status-bar">
+        <div class="refresh-timer-wrapper">
+          <span>Auto-refreshing every 5s</span>
+          <div class="refresh-progress-track">
+            <div class="refresh-progress-fill" id="refreshProgressFill"></div>
+          </div>
+        </div>
+        <div>
+          <span style="color: var(--text-sub);">Telemetry Listener: </span>
+          <code style="color: var(--accent-sky); font-size: 0.78rem;">POST /api/vitals/reading</code>
+        </div>
+      </div>
+
+      <!-- =========================================================
+           VIEW 1: LIVE MONITOR (Home Page)
+           ========================================================= -->
+      <div class="view-panel active" id="viewMonitor">
+
+        <!-- Waiting for Live Signal Hero Card (Displayed in Live mode when waiting for POST) -->
+        <div class="waiting-signal-banner" id="waitingSignalBanner">
+          <div class="waiting-icon-pulse">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+              <path d="M12 6v6l4 2"/>
+            </svg>
+          </div>
+          <h2 class="waiting-title">Waiting for Live Signal...</h2>
+          <p class="waiting-desc">
+            Live mode is active. The console is ready and actively listening for real biometric telemetry from your external Python camera processor (OpenCV + MediaPipe + rPPG).
+          </p>
+          <div class="curl-snippet-box">
+            <div style="color: #94a3b8; margin-bottom: 0.5rem;"># External Processor Ingestion API:</div>
+            curl -X POST http://localhost:3000/api/vitals/reading \<br>
+            &nbsp;&nbsp;-H "Content-Type: application/json" \<br>
+            &nbsp;&nbsp;-d '{"heartRate": 72, "breathingRate": 16, "fallAlert": false, "confidence": "high", "cameraConnected": true, "bufferFill": 95}'
+          </div>
+        </div>
+
+        <!-- Camera Tracking Engine Controller Card -->
+        <div class="camera-control-card" id="cameraControlCard">
+          <div class="camera-control-main">
+            <div class="camera-control-info">
+              <div class="camera-status-pill offline" id="cameraStatusPill">
+                <span class="camera-status-dot"></span>
+                <span id="cameraStatusText">CAMERA MODULE: OFF (STANDBY)</span>
+              </div>
+              <div class="camera-control-title">
+                Hardware Camera Engine: <strong>OpenCV + MediaPipe rPPG &amp; Pose</strong>
+              </div>
+              <div class="camera-control-desc" id="cameraControlDesc">
+                Webcam is offline. Turn ON to acquire camera hardware, extract contactless vitals, and detect falls in real time.
+              </div>
+            </div>
+            <div class="camera-control-actions">
+              <button class="btn btn-primary btn-camera-power" id="btnToggleCamera">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 7l-7 5 7 5V7z"/>
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+                <span id="btnToggleCameraText">Turn Camera ON</span>
+              </button>
+              <button class="btn btn-secondary btn-camera-preview" id="btnTogglePreview" style="display: none;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span id="btnTogglePreviewText">Show Live Feed</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Collapsible Live Video Preview Container -->
+          <div class="camera-preview-wrapper" id="cameraPreviewWrapper" style="display: none;">
+            <div class="camera-preview-header">
+              <div class="preview-badge">
+                <span class="live-blink-dot"></span>
+                <span>EDGE DEBUG PREVIEW (ZERO-VIDEO COMPLIANT)</span>
+              </div>
+              <div class="preview-info">
+                <span>Forehead ROI: Yellow Box &bull; Pose Landmarks: Green Skeleton</span>
+              </div>
+            </div>
+            <div class="camera-preview-viewport">
+              <img id="cameraStreamImg" src="" alt="Webcam feed with tracking overlay" />
+              <div class="preview-overlay-hud">
+                <span id="hudStatus">AI TRACKER ACTIVE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-Column Main Monitoring Grid -->
+        <div class="monitor-grid">
+          
+          <!-- Column 1: Current Subject Card -->
+          <section class="console-card subject-card" id="subjectCard" aria-label="Current Subject Biometrics">
+            <div class="card-header">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                Current Subject
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span class="brand-badge" id="telemetrySourceBadge">DEMO SIMULATION</span>
+                <span class="confidence-indicator confidence-high" id="confidenceBadge">
+                  HIGH CONFIDENCE
+                </span>
+              </div>
+            </div>
+
+            <!-- Vitals Row -->
+            <div class="vitals-row">
+              <!-- Heart Rate Box -->
+              <div class="vital-metric-box" id="heartRateBox">
+                <div class="vital-metric-header">
+                  <span>Heart Rate</span>
+                  <svg class="vital-icon-pulse" id="heartPulseIcon" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                  </svg>
+                </div>
+                <div class="vital-value-display">
+                  <span class="vital-number num-tabular" id="valHeartRate">72</span>
+                  <span class="vital-unit">bpm</span>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 0.25rem;">
+                  Contactless rPPG green-channel facial blood flow FFT
+                </div>
+              </div>
+
+              <!-- Breathing Rate Box -->
+              <div class="vital-metric-box" id="breathingRateBox">
+                <div class="vital-metric-header">
+                  <span>Breathing Rate</span>
+                  <svg class="vital-icon-breath" id="breathingIcon" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                  </svg>
+                </div>
+                <div class="vital-value-display">
+                  <span class="vital-number num-tabular" id="valBreathingRate">16</span>
+                  <span class="vital-unit">breaths/min</span>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 0.25rem;">
+                  Thoracic optical flow & chest boundary frequency
+                </div>
+              </div>
+            </div>
+
+            <!-- Confidence Warning Box (Requirement 3E) -->
+            <div class="confidence-warning-box" id="confidenceWarningBox">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              <div id="confidenceWarningText">
+                Reading confidence is degraded. Please interpret numbers with caution.
+              </div>
+            </div>
+
+            <!-- Synthetic Rhythm Waveform Visualizer (non-video) -->
+            <div class="waveform-container">
+              <div class="waveform-header">
+                <span>Synthetic Rhythm Waveform</span>
+                <span style="font-family: monospace;">Derived from numeric telemetry (non-video)</span>
+              </div>
+              <canvas class="waveform-canvas" id="waveformCanvas"></canvas>
+            </div>
+
+            <!-- Card Footer -->
+            <div class="subject-meta-footer">
+              <div>
+                <span>Last updated: </span>
+                <strong id="lastUpdatedTime" style="color: var(--text-main);">--:--:--</strong>
+                <span id="secondsAgoText" style="color: var(--text-sub); font-size: 0.75rem; margin-left: 0.35rem;">just now</span>
+              </div>
+              <div style="font-size: 0.75rem; color: var(--accent-teal);">
+                🔒 Privacy Guarantee: Raw camera video discarded immediately on edge processor
+              </div>
+            </div>
+          </section>
+
+          <!-- Column 2: Sidebar (Safety, Signal Quality, Operator Controls) -->
+          <div class="sidebar-grid">
+            
+            <!-- Safety State Card -->
+            <section class="console-card safety-card" id="safetyCard" aria-label="Safety & Fall State">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                  Safety State
+                </div>
+              </div>
+
+              <div class="safety-state-box">
+                <div class="safety-icon-wrapper" id="safetyIconWrapper">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="safety-state-title" id="safetyStateTitle">NORMAL — NO FALL DETECTED</div>
+                  <div class="safety-state-desc" id="safetyStateDesc">
+                    Subject orientation and optical motion flow within secure baseline.
+                  </div>
+                </div>
+              </div>
+
+              <div class="safety-actions">
+                <button class="btn btn-danger btn-sm" id="btnClearFallAlert" style="display: none;">
+                  Clear Active Alert
+                </button>
+              </div>
+            </section>
+
+            <!-- Signal Quality Card -->
+            <section class="console-card" id="signalQualityCard" aria-label="Signal Quality & Buffer Fill">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <path d="M18 20V10M12 20V4M6 20v-6"/>
+                  </svg>
+                  Signal Quality
+                </div>
+                <span style="font-size: 0.72rem; color: var(--text-sub); text-transform: uppercase;">Temporal Buffer</span>
+              </div>
+
+              <div class="buffer-metric-container">
+                <div class="buffer-percentage-row">
+                  <div>
+                    <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Buffer Fill</div>
+                    <div class="buffer-number num-tabular" id="valBufferFill">95%</div>
+                  </div>
+                  <div style="text-align: right; font-size: 0.75rem; color: var(--text-sub);">
+                    FFT Window: 256 frames
+                  </div>
+                </div>
+
+                <div class="buffer-gauge-track">
+                  <div class="buffer-gauge-fill" id="bufferGaugeFill" style="width: 95%;"></div>
+                </div>
+
+                <div class="buffer-status-label" id="bufferStatusDesc">
+                  <span style="color: #34d399;">●</span> Optimal processing window — steady FFT resolution
+                </div>
+              </div>
+            </section>
+
+            <!-- Operator Controls Card -->
+            <section class="console-card" aria-label="Operator Controls">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                  </svg>
+                  Operator Controls
+                </div>
+              </div>
+
+              <div class="controls-grid">
+                <button class="btn btn-secondary btn-sm" id="btnResetBuffers" title="Clears server-side reading history and signal buffer">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="1 4 1 10 7 10"/>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                  </svg>
+                  Reset Buffers
+                </button>
+
+                <button class="btn btn-danger btn-sm" id="btnTestFallAlert" title="Manually triggers the alert path for acceptance testing">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                  </svg>
+                  Test Fall Alert
+                </button>
+
+                <button class="btn btn-secondary btn-sm" id="btnOperatorToggleCamera" style="grid-column: span 2;" title="Toggle Camera Tracking Hardware On/Off">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 7l-7 5 7 5V7z"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                  </svg>
+                  <span id="btnOperatorToggleCameraText">Start Camera Tracking</span>
+                </button>
+
+                <button class="btn btn-primary btn-sm" id="btnReadNow" style="grid-column: span 2;" title="Forces an immediate fetch of the latest reading">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                  </svg>
+                  Read Now
+                </button>
+              </div>
+            </section>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- =========================================================
+           VIEW 2: EVENT HISTORY
+           ========================================================= -->
+      <div class="view-panel" id="viewHistory">
+        
+        <div class="events-toolbar">
+          <div>
+            <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">Session Event History</h2>
+            <p style="font-size: 0.8rem; color: var(--text-dim);">
+              Genuinely logged events from this active session. Zero placeholder data.
+            </p>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <!-- Filter Pills -->
+            <div class="filter-group">
+              <button class="filter-btn active" data-category="ALL">All</button>
+              <button class="filter-btn" data-category="ALERTS">Alerts</button>
+              <button class="filter-btn" data-category="READINGS">Readings</button>
+              <button class="filter-btn" data-category="SYSTEM">System</button>
+            </div>
+
+            <span class="brand-badge" id="eventsTotalCount">0 logged</span>
+
+            <button class="btn btn-secondary btn-sm" id="btnExportEvents" title="Export event history as JSON">
+              Export JSON
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btnClearEvents" title="Clear session log">
+              Clear Log
+            </button>
+          </div>
+        </div>
+
+        <!-- Events Table -->
+        <div class="events-table-wrapper">
+          <table class="events-table">
+            <thead>
+              <tr>
+                <th style="width: 170px;">Timestamp</th>
+                <th style="width: 110px;">Category</th>
+                <th>Event Description & Metadata</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTableBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+
+          <div class="events-empty-state" id="eventsEmptyState" style="display: none;">
+            No events match the selected filter.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- =========================================================
+           VIEW 3: SYSTEM & PRIVACY
+           ========================================================= -->
+      <div class="view-panel" id="viewSystem">
+        
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">System Status & Verified Integrations</h2>
+          <p style="font-size: 0.8rem; color: var(--text-dim);">
+            Real hardware healthchecks and configuration. Statuses reflect actual verified network states.
+          </p>
+        </div>
+
+        <!-- Verified Status Matrix (4 Cards) -->
+        <div class="system-status-grid">
+          
+          <!-- 1. Processor Status Card -->
+          <div class="status-card">
+            <div class="status-card-header">
+              <span>Biometric Processor</span>
+              <span class="status-badge status-simulation" id="statusBadgeProcessor">DEMO SIMULATION</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-main); font-weight: 600;" id="statusDescProcessor">
+              Server-side biometric simulation generator active.
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 0.4rem;">
+              Algorithm: Python OpenCV + MediaPipe face mesh + green-channel rPPG FFT
+            </div>
+          </div>
+
+          <!-- 2. Camera Signal Card -->
+          <div class="status-card">
+            <div class="status-card-header">
+              <span>Optical Camera Sensor</span>
+              <span class="status-badge status-simulation" id="statusBadgeCamera">CAMERA STANDBY</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-main); font-weight: 600;" id="statusDescCamera">
+              Camera hardware is offline.
+            </div>
+            <div style="margin-top: 0.65rem;">
+              <button class="btn btn-secondary btn-sm" id="btnSystemToggleCamera">
+                <span id="btnSystemToggleCameraText">Turn Camera ON</span>
+              </button>
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 0.4rem;">
+              Privacy: Sensor buffer is local-only; never uploaded or streamed
+            </div>
+          </div>
+
+          <!-- 3. Alert Unit (ESP32) Card -->
+          <div class="status-card">
+            <div class="status-card-header">
+              <span>Alert Unit (ESP32 Beacon)</span>
+              <span class="status-badge status-not-configured" id="statusBadgeAlertUnit">NOT CONFIGURED</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-main); font-weight: 600;" id="statusDescAlertUnit">
+              No physical ESP32 beacon configured. Alarm dispatch disabled.
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 0.4rem;">
+              Protocol: HTTP POST alert trigger
+            </div>
+          </div>
+
+          <!-- 4. Cloud Sync (Firebase) Card -->
+          <div class="status-card">
+            <div class="status-card-header">
+              <span>Cloud Sync (Firebase RTDB)</span>
+              <span class="status-badge status-not-configured" id="statusBadgeCloudSync">NOT CONFIGURED</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-main); font-weight: 600;" id="statusDescCloudSync">
+              No Firebase Realtime Database configured. Cloud sync inactive.
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 0.4rem;">
+              Protocol: REST JSON PUT (readings only, no video)
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Mode Switcher & Buffer Reset Controls -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+          
+          <div class="console-card">
+            <div class="card-header">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+                  <line x1="12" y1="2" x2="12" y2="12"/>
+                </svg>
+                Processor Data Source Toggle
+              </div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">
+              Switch between simulated demo numbers and real external processor telemetry received on <code>POST /api/vitals/reading</code>.
+            </p>
+            <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.9rem; font-weight: 600;">
+              <input type="checkbox" id="toggleUseLiveProcessor" style="width: 18px; height: 18px; accent-color: var(--accent-emerald);">
+              Use live processor (Switch to LIVE mode)
+            </label>
+          </div>
+
+          <div class="console-card">
+            <div class="card-header">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                  <polyline points="1 4 1 10 7 10"/>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                </svg>
+                Signal Buffer Maintenance
+              </div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">
+              Clears all server-side reading history and resets signal buffer fill back to 0%.
+            </p>
+            <button class="btn btn-secondary btn-sm" id="btnSystemResetBuffers">
+              Reset Signal Buffers
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Integrations Configuration Form Row -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+          
+          <!-- ESP32 Configuration Card -->
+          <div class="console-card">
+            <div class="card-header">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                Alert Unit (ESP32) Integration
+              </div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.75rem;">
+              Physical alarm beacon / strobe endpoint. Will only mark ONLINE if live test HTTP ping succeeds.
+            </p>
+            
+            <form id="esp32ConfigForm" class="config-form-group">
+              <label class="form-label" for="inputEsp32Url">ESP32 Endpoint URL</label>
+              <div class="form-input-row">
+                <input type="text" id="inputEsp32Url" class="form-input" placeholder="http://192.168.1.50/alert">
+                <button type="submit" class="btn btn-primary btn-sm" id="btnSaveEsp32">Test & Save</button>
+              </div>
+              <div class="config-feedback" id="esp32Feedback"></div>
+              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnFillMockEsp32">Use Built-in Local Mock</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnClearEsp32">Disconnect</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Firebase Cloud Sync Configuration Card -->
+          <div class="console-card">
+            <div class="card-header">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+                </svg>
+                Cloud Sync (Firebase Realtime DB)
+              </div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.75rem;">
+              Firebase Realtime Database REST URL. Will only mark CONFIGURED if live HTTP test write succeeds.
+            </p>
+            
+            <form id="firebaseConfigForm" class="config-form-group">
+              <label class="form-label" for="inputFirebaseUrl">Firebase RTDB URL</label>
+              <div class="form-input-row">
+                <input type="text" id="inputFirebaseUrl" class="form-input" placeholder="https://your-project-default-rtdb.firebaseio.com">
+                <button type="submit" class="btn btn-primary btn-sm" id="btnSaveFirebase">Test & Save</button>
+              </div>
+              <div class="config-feedback" id="firebaseFeedback"></div>
+              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnFillMockFirebase">Use Built-in Local Mock</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnClearFirebase">Disconnect</button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- Privacy & Architecture Section -->
+        <section class="privacy-architecture-card" aria-label="Privacy & Architecture Documentation">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <h3 style="font-size: 1.15rem; font-weight: 700; color: #a7f3d0; display: flex; align-items: center; gap: 0.5rem;">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+                Privacy-First Edge Architecture
+              </h3>
+              <p style="font-size: 0.82rem; color: var(--text-dim); margin-top: 0.25rem;">
+                Strict zero-video-transmission guarantee. Only computed numeric telemetry leaves the edge processor.
+              </p>
+            </div>
+            <div class="brand-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.4);">
+              HIPAA & GDPR Privacy Aligned
+            </div>
+          </div>
+
+          <!-- Pipeline Step Diagram -->
+          <div class="pipeline-diagram">
+            <div class="pipeline-step">
+              <div class="pipeline-step-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 7l-7 5 7 5V7z"/>
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+              </div>
+              <strong style="font-size: 0.85rem; color: var(--text-main);">1. Camera Sensor</strong>
+              <span style="font-size: 0.72rem; color: var(--text-dim);">Optical frames held in ephemeral volatile RAM only</span>
+            </div>
+
+            <div class="pipeline-arrow">➔</div>
+
+            <div class="pipeline-step">
+              <div class="pipeline-step-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+                  <rect x="9" y="9" width="6" height="6"/>
+                  <line x1="9" y1="1" x2="9" y2="4"/>
+                  <line x1="15" y1="1" x2="15" y2="4"/>
+                  <line x1="9" y1="20" x2="9" y2="23"/>
+                  <line x1="15" y1="20" x2="15" y2="23"/>
+                </svg>
+              </div>
+              <strong style="font-size: 0.85rem; color: var(--text-main);">2. On-Device Edge Processor</strong>
+              <span style="font-size: 0.72rem; color: var(--text-dim);">MediaPipe landmarks + rPPG facial chrominance FFT</span>
+            </div>
+
+            <div class="pipeline-arrow">➔</div>
+
+            <div class="pipeline-step step-discarded">
+              <div class="pipeline-step-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+              </div>
+              <strong style="font-size: 0.85rem; color: #fda4af;">3. Frame Memory Wiped</strong>
+              <span style="font-size: 0.72rem; color: var(--text-dim);">Raw images destroyed immediately after signal extraction</span>
+            </div>
+
+            <div class="pipeline-arrow">➔</div>
+
+            <div class="pipeline-step step-active">
+              <div class="pipeline-step-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+              </div>
+              <strong style="font-size: 0.85rem; color: #a7f3d0;">4. Pure Numeric Payload</strong>
+              <span style="font-size: 0.72rem; color: var(--text-dim);">JSON telemetry (bpm, rr, fallAlert) to Care Console</span>
+            </div>
+          </div>
+
+          <div style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6;">
+            <strong style="color: var(--text-main);">Clinical Confidentiality Statement:</strong> VitalSense is engineered from the ground up for healthcare and assisted living environments where privacy is non-negotiable. No video feeds, facial snapshots, or optical imagery are ever saved to disk, transmitted over network sockets, or sent to cloud storage. Caregivers observe only processed biometric telemetry and verified safety alerts.
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div>
+        <strong>VitalSense Care Console</strong> &copy; 2026. Clinical Contactless Biometrics.
+      </div>
+      <div class="footer-privacy-note">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Zero Raw Video Policy Enforced • Local-First Architecture
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Client JavaScript Modules -->
+  <script src="/js/monitor.js"></script>
+  <script src="/js/events.js"></script>
+  <script src="/js/system.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

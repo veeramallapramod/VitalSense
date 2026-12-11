@@ -1,0 +1,27 @@
+{
+  "name": "vitalsense-care-console",
+  "version": "1.0.0",
+  "description": "Contactless vitals monitoring and fall detection dashboard layer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "vitalsense",
+    "rppg",
+    "vitals",
+    "fall-detection",
+    "healthcare",
+    "dashboard"
+  ],
+  "author": "VitalSense Team",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.10.0"
+  }
+}
