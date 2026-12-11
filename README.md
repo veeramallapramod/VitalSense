@@ -127,3 +127,26 @@ def dispatch_telemetry(hr, rr, fall_detected, conf, buffer_pct):
 4. **Acceptance Testing:**
    - Click **"Test Fall Alert"** from Operator Controls to trigger the alert pathway, dispatch the hardware signal, and view the real logged event in Event History.
    - Click **"Reset Buffers"** to wipe server-side reading buffers.
+
+   ## Project Status
+
+Phase 1 – Completed
+
+The initial implementation includes contactless vital signs
+monitoring, real-time fall detection, a web-based monitoring
+dashboard, and ESP32-based emergency alerts.
+
+Phase 2 – Planned
+
+Further enhancements and system improvements are planned
+for future development.
+
+## Privacy
+
+Project screenshots and demonstration recordings are not
+publicly shared to protect personal information and privacy.
+
+## Disclaimer
+
+VitalSense is an academic research prototype and is not
+intended to replace clinically validated medical devices.
